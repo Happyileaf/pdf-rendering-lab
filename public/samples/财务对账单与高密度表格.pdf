@@ -1,0 +1,180 @@
+%PDF-1.4
+%âãÏÓ
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [3 0 R] /Count 1 >>
+endobj
+3 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 4 0 R /F2 5 0 R >> >> /Contents 6 0 R >>
+endobj
+4 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>
+endobj
+5 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Courier >>
+endobj
+6 0 obj
+<< /Length 2363 >>
+stream
+q
+1 1 1 rg 0 0 595 842 re f
+Q
+
+% Header
+q
+0.12 0.16 0.24 rg 40 750 515 45 re f
+1 1 1 rg
+BT
+/F1 16 Tf
+55 766 Td
+(QUARTERLY REVENUE AUDIT REPORT - Q4) Tj
+ET
+Q
+
+BT
+/F2 9 Tf
+0.4 0.45 0.5 rg
+40 730 Td
+(AUDIT ID: LAB-2026-X89 // CURRENCY: USD // GENERATED: BROWSER IN-MEMORY ENGINE) Tj
+ET
+
+% Grid Table
+q
+0.8 0.82 0.85 RG
+1 w
+
+% Table Frame
+40 380 515 320 re S
+
+% Table Header Row
+0.93 0.95 0.98 rg 40 670 515 30 re f
+0.15 0.2 0.3 rg
+BT
+/F1 10 Tf
+55 680 Td (ITEM CODE) Tj
+110 0 Td (DESCRIPTION) Tj
+170 0 Td (UNITS) Tj
+65 0 Td (UNIT COST) Tj
+70 0 Td (TOTAL (USD)) Tj
+ET
+
+% Rows
+
+0.85 0.87 0.9 RG 0.5 w 40 627 515 0.5 re f
+0.1 0.1 0.1 rg
+BT
+/F2 9.5 Tf
+55 635 Td (SKU-0091) Tj
+110 0 Td (Render Pipeline Core v4) Tj
+175 0 Td (1,420) Tj
+65 0 Td ($450.00) Tj
+70 0 Td ($639,000.00) Tj
+ET
+
+0.85 0.87 0.9 RG 0.5 w 40 593 515 0.5 re f
+0.1 0.1 0.1 rg
+BT
+/F2 9.5 Tf
+55 601 Td (SKU-0092) Tj
+110 0 Td (WASM Native JIT Shaper) Tj
+175 0 Td (890) Tj
+65 0 Td ($780.00) Tj
+70 0 Td ($694,200.00) Tj
+ET
+
+0.85 0.87 0.9 RG 0.5 w 40 559 515 0.5 re f
+0.1 0.1 0.1 rg
+BT
+/F2 9.5 Tf
+55 567 Td (SKU-0093) Tj
+110 0 Td (CMap Glyph Cache Buffer) Tj
+175 0 Td (4,200) Tj
+65 0 Td ($125.00) Tj
+70 0 Td ($525,000.00) Tj
+ET
+
+0.85 0.87 0.9 RG 0.5 w 40 525 515 0.5 re f
+0.1 0.1 0.1 rg
+BT
+/F2 9.5 Tf
+55 533 Td (SKU-0094) Tj
+110 0 Td (Color Management Profile) Tj
+175 0 Td (2,100) Tj
+65 0 Td ($210.00) Tj
+70 0 Td ($441,000.00) Tj
+ET
+
+0.85 0.87 0.9 RG 0.5 w 40 491 515 0.5 re f
+0.1 0.1 0.1 rg
+BT
+/F2 9.5 Tf
+55 499 Td (SKU-0095) Tj
+110 0 Td (Differential Pixel Analyzer) Tj
+175 0 Td (750) Tj
+65 0 Td ($920.00) Tj
+70 0 Td ($690,000.00) Tj
+ET
+
+0.85 0.87 0.9 RG 0.5 w 40 457 515 0.5 re f
+0.1 0.1 0.1 rg
+BT
+/F2 9.5 Tf
+55 465 Td (SKU-0096) Tj
+110 0 Td (MessageChannel Transport) Tj
+175 0 Td (3,400) Tj
+65 0 Td ($85.00) Tj
+70 0 Td ($289,000.00) Tj
+ET
+
+0.85 0.87 0.9 RG 0.5 w 40 423 515 0.5 re f
+0.1 0.1 0.1 rg
+BT
+/F2 9.5 Tf
+55 431 Td (SKU-0097) Tj
+110 0 Td (Subpixel Tessellation Mesh) Tj
+175 0 Td (1,150) Tj
+65 0 Td ($540.00) Tj
+70 0 Td ($621,000.00) Tj
+ET
+
+% Total Row
+0.9 0.93 0.97 rg 40 380 515 34 re f
+0.1 0.15 0.25 rg
+BT
+/F1 11 Tf
+55 393 Td (TOTAL AUDITED BALANCE) Tj
+350 0 Td ($3,899,200.00) Tj
+ET
+Q
+
+% Authorization Stamp simulated with rotated vector
+q
+0.8 0.15 0.15 RG
+1.5 w
+380 260 140 50 re S
+0.8 0.15 0.15 rg
+BT
+/F1 11 Tf
+395 288 Td (VERIFIED & AUDITED) Tj
+/F2 8 Tf
+400 273 Td (HASH: 8A99-OK-MATCH) Tj
+ET
+Q
+endstream
+endobj
+xref
+0 7
+0000000000 65535 f 
+0000000019 00000 n 
+0000000068 00000 n 
+0000000125 00000 n 
+0000000261 00000 n 
+0000000336 00000 n 
+0000000404 00000 n 
+trailer
+<< /Size 7 /Root 1 0 R >>
+startxref
+2819
+%%EOF

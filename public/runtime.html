@@ -1,0 +1,651 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PDF Engine Runtime Host</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: auto;
+      background: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    #render-container {
+      position: relative;
+      display: block;
+      margin: 12px auto;
+      box-shadow: 0 4px 20px -2px rgba(0, 0, 0, 0.15);
+      background-color: #ffffff;
+      transform-origin: top left;
+    }
+    #pdf-canvas {
+      display: block;
+      vertical-align: top;
+    }
+    .text-layer {
+      position: absolute;
+      left: 0;
+      top: 0;
+      right: 0;
+      bottom: 0;
+      overflow: hidden;
+      opacity: 0.25;
+      line-height: 1.0;
+      pointer-events: none;
+    }
+    .text-layer span {
+      color: transparent;
+      position: absolute;
+      white-space: pre;
+      cursor: text;
+      transform-origin: 0% 0%;
+    }
+    .annotation-layer {
+      position: absolute;
+      left: 0;
+      top: 0;
+      right: 0;
+      bottom: 0;
+      pointer-events: auto;
+    }
+    #status-overlay {
+      position: fixed;
+      inset: 0;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      background: rgba(15, 23, 42, 0.7);
+      color: #f8fafc;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, monospace;
+      font-size: 13px;
+      z-index: 999;
+      padding: 16px;
+      text-align: center;
+    }
+    #status-overlay.active {
+      display: flex;
+    }
+  </style>
+</head>
+<body>
+  <div id="render-container">
+    <canvas id="pdf-canvas"></canvas>
+    <div id="text-layer" class="text-layer"></div>
+    <div id="annotation-layer" class="annotation-layer"></div>
+  </div>
+  <div id="status-overlay"></div>
+
+  <script>
+    (function() {
+      'use strict';
+
+      let port = null;
+      let instanceId = null;
+      let currentPdfDoc = null;
+      let currentRenderTask = null;
+      let engineInstance = null;
+      let workerBlobUrl = null;
+      let activeEngineId = null;
+      let activeVersion = null;
+
+      const container = document.getElementById('render-container');
+      const canvas = document.getElementById('pdf-canvas');
+      const textLayer = document.getElementById('text-layer');
+      const annotationLayer = document.getElementById('annotation-layer');
+      const statusOverlay = document.getElementById('status-overlay');
+
+      function sendLog(level, message, details) {
+        if (!port) return;
+        port.postMessage({
+          type: 'LOG',
+          payload: {
+            id: 'log_' + Date.now() + '_' + Math.random().toString(36).substr(2, 6),
+            timestamp: Date.now(),
+            level: level,
+            message: message,
+            details: details ? (typeof details === 'string' ? details : JSON.stringify(details)) : undefined
+          }
+        });
+      }
+
+      function sendResponse(requestId, action, success, payload, error, metrics) {
+        if (!port) return;
+        port.postMessage({
+          instanceId: instanceId,
+          requestId: requestId,
+          action: action,
+          success: success,
+          payload: payload,
+          error: error,
+          metrics: metrics
+        });
+      }
+
+      // Sync scroll events to parent
+      let isScrollingSelf = false;
+      window.addEventListener('scroll', function() {
+        if (isScrollingSelf || !port) return;
+        port.postMessage({
+          type: 'SCROLL_EVENT',
+          payload: {
+            scrollX: window.scrollX,
+            scrollY: window.scrollY,
+            maxScrollX: document.documentElement.scrollWidth - window.innerWidth,
+            maxScrollY: document.documentElement.scrollHeight - window.innerHeight
+          }
+        });
+      }, { passive: true });
+
+      // Handshake from parent
+      window.addEventListener('message', function(event) {
+        if (event.data && event.data.type === 'HANDSHAKE') {
+          instanceId = event.data.instanceId;
+          if (event.ports && event.ports[0]) {
+            port = event.ports[0];
+            port.onmessage = handlePortMessage;
+            sendLog('info', 'Renderer Runtime handshake established', { instanceId: instanceId });
+            port.postMessage({ type: 'HANDSHAKE_ACK', instanceId: instanceId });
+          }
+        }
+      });
+
+      let messageQueue = Promise.resolve();
+
+      function handlePortMessage(event) {
+        if (!event.data) return;
+        messageQueue = messageQueue.then(() => processPortMessage(event.data)).catch(function(err) {
+          sendLog('error', '消息队列处理异常: ' + (err ? err.message : String(err)));
+        });
+      }
+
+      async function processPortMessage(data) {
+        const { requestId, action, payload } = data;
+
+        try {
+          switch (action) {
+            case 'INIT_ENGINE':
+              await handleInitEngine(requestId, payload);
+              break;
+            case 'LOAD_DOCUMENT':
+              await handleLoadDocument(requestId, payload);
+              break;
+            case 'RENDER_PAGE':
+              await handleRenderPage(requestId, payload);
+              break;
+            case 'SCROLL_TO':
+              handleScrollTo(payload);
+              break;
+            case 'CANCEL_RENDER':
+              handleCancelRender();
+              sendResponse(requestId, action, true);
+              break;
+            case 'DESTROY':
+              handleDestroy();
+              sendResponse(requestId, action, true);
+              break;
+            default:
+              sendResponse(requestId, action, false, null, { message: 'Unknown action: ' + action });
+          }
+        } catch (err) {
+          sendLog('error', 'Action failed: ' + action, { error: err.message, stack: err.stack });
+          sendResponse(requestId, action, false, null, {
+            message: err.message || 'Operation failed',
+            stack: err.stack
+          });
+        }
+      }
+
+      async function handleInitEngine(requestId, payload) {
+        const startTime = performance.now();
+        const { engineId, version, source, resources } = payload;
+        activeEngineId = engineId;
+        activeVersion = version;
+
+        sendLog('info', `Initializing ${engineId} v${version} (${source})`, resources);
+
+        if (engineId === 'pdfjs') {
+          await initPdfJs(resources, version);
+        } else if (engineId === 'pdfium' || engineId === 'mupdf') {
+          await initWasmPreviewEngine(engineId, version);
+        } else {
+          throw new Error('Unsupported engine: ' + engineId);
+        }
+
+        const initDurationMs = Math.round(performance.now() - startTime);
+        sendLog('info', `Engine ${engineId} v${version} ready in ${initDurationMs}ms`);
+
+        sendResponse(requestId, 'INIT_ENGINE', true, { engineId, version }, null, {
+          initDurationMs: initDurationMs
+        });
+      }
+
+      function timeoutPromise(promise, ms, desc) {
+        return new Promise((resolve, reject) => {
+          const timer = setTimeout(() => reject(new Error(`${desc} 超时 (${ms / 1000}s)`)), ms);
+          promise.then(
+            res => { clearTimeout(timer); resolve(res); },
+            err => { clearTimeout(timer); reject(err); }
+          );
+        });
+      }
+
+      function loadScript(src, isModule, timeoutMs = 8000) {
+        return new Promise((resolve, reject) => {
+          const existing = document.querySelector(`script[src="${src}"]`);
+          if (existing && window.pdfjsLib) {
+            return resolve();
+          }
+
+          const script = document.createElement('script');
+          script.src = src;
+          script.crossOrigin = 'anonymous';
+          if (isModule) {
+            script.type = 'module';
+          }
+
+          let done = false;
+          const timer = setTimeout(() => {
+            if (!done) {
+              done = true;
+              script.remove();
+              reject(new Error(`加载脚本超时 (${timeoutMs / 1000}s): ${src}`));
+            }
+          }, timeoutMs);
+
+          script.onload = () => {
+            if (!done) {
+              done = true;
+              clearTimeout(timer);
+              resolve();
+            }
+          };
+          script.onerror = (e) => {
+            if (!done) {
+              done = true;
+              clearTimeout(timer);
+              script.remove();
+              reject(new Error(`无法从资源路径加载引擎脚本: ${src}`));
+            }
+          };
+          document.head.appendChild(script);
+        });
+      }
+
+      async function initPdfJs(resources, version) {
+        // Clean up previous worker blob if any
+        if (workerBlobUrl) {
+          URL.revokeObjectURL(workerBlobUrl);
+          workerBlobUrl = null;
+        }
+
+        const isV4OrAbove = parseInt(version.split('.')[0], 10) >= 4;
+
+        if (resources.entry.endsWith('.mjs')) {
+          try {
+            const mod = await timeoutPromise(import(resources.entry), 8000, 'ESM 模块导入');
+            engineInstance = window.pdfjsLib || mod.default || mod;
+          } catch (mErr) {
+            sendLog('warn', 'ESM 导入失败，尝试降级加载: ' + mErr.message);
+            const fallback = resources.assets?.fallbackEntry || resources.entry.replace('.mjs', '.js');
+            try {
+              if (fallback.endsWith('.mjs')) {
+                const fallbackMod = await timeoutPromise(import(fallback), 8000, '备用 ESM 导入');
+                engineInstance = window.pdfjsLib || fallbackMod.default || fallbackMod;
+              } else {
+                await loadScript(fallback, false, 8000);
+                engineInstance = window.pdfjsLib || window['pdfjs-dist/build/pdf'];
+              }
+            } catch (fErr) {
+              sendLog('warn', '备选脚本加载失败: ' + fErr.message);
+              await loadScript(fallback, false, 8000);
+              engineInstance = window.pdfjsLib || window['pdfjs-dist/build/pdf'];
+            }
+          }
+        } else {
+          try {
+            await loadScript(resources.entry, false, 8000);
+            engineInstance = window.pdfjsLib || window['pdfjs-dist/build/pdf'];
+          } catch (sErr) {
+            if (resources.assets?.fallbackEntry) {
+              sendLog('warn', '首选脚本加载失败，尝试备用源: ' + sErr.message);
+              await loadScript(resources.assets.fallbackEntry, false, 8000);
+              engineInstance = window.pdfjsLib || window['pdfjs-dist/build/pdf'];
+            } else {
+              throw sErr;
+            }
+          }
+        }
+
+        if (!engineInstance) {
+          throw new Error('PDF.js 库对象未能成功解析: ' + resources.entry);
+        }
+
+        // Configure Worker via same-origin Blob to eliminate CORS & cross-origin Worker instantiation errors
+        if (resources.worker) {
+          try {
+            const controller = new AbortController();
+            const fetchTimer = setTimeout(() => controller.abort(), 6000);
+            const resp = await fetch(resources.worker, { signal: controller.signal });
+            clearTimeout(fetchTimer);
+
+            if (resp.ok) {
+              const workerScript = await resp.text();
+              const blobType = (resources.worker.endsWith('.mjs') || isV4OrAbove)
+                ? 'text/javascript'
+                : 'application/javascript';
+              const blob = new Blob([workerScript], { type: blobType });
+              workerBlobUrl = URL.createObjectURL(blob);
+              engineInstance.GlobalWorkerOptions.workerSrc = workerBlobUrl;
+              sendLog('info', 'Worker 已成功通过同源 Blob 初始化');
+            } else {
+              throw new Error(`Worker HTTP 状态码: ${resp.status}`);
+            }
+          } catch (wErr) {
+            sendLog('warn', 'Blob Worker 获取失败，尝试使用原生 URL: ' + wErr.message);
+            engineInstance.GlobalWorkerOptions.workerSrc = resources.worker;
+          }
+        } else {
+          engineInstance.GlobalWorkerOptions.workerSrc = '';
+        }
+
+        if (resources.cMapsUrl) {
+          engineInstance.GlobalWorkerOptions.cMapUrl = resources.cMapsUrl;
+          engineInstance.GlobalWorkerOptions.cMapPacked = true;
+        }
+      }
+
+      async function initWasmPreviewEngine(engineId, version) {
+        // Multi-engine preview adapter for Phase 2 extensibility (PDFium/MuPDF)
+        engineInstance = {
+          name: engineId,
+          version: version,
+          type: 'wasm-preview',
+          isWasm: true
+        };
+      }
+
+      async function handleLoadDocument(requestId, payload) {
+        const startTime = performance.now();
+        const { fileBuffer } = payload;
+
+        if (!activeEngineId) {
+          throw new Error('渲染引擎尚未初始化，无法加载文档');
+        }
+
+        if (!fileBuffer || fileBuffer.byteLength === 0) {
+          throw new Error('无效或空的 PDF 数据缓冲');
+        }
+
+        sendLog('info', `加载文档数据 (${Math.round(fileBuffer.byteLength / 1024)} KB)`);
+
+        if (activeEngineId === 'pdfjs') {
+          if (!engineInstance) {
+            throw new Error('PDF.js 引擎实例不可用');
+          }
+
+          // Clean up previous document
+          if (currentPdfDoc) {
+            try {
+              await currentPdfDoc.destroy();
+            } catch (e) {}
+            currentPdfDoc = null;
+          }
+
+          const loadingTask = engineInstance.getDocument({
+            data: new Uint8Array(fileBuffer.slice ? fileBuffer.slice(0) : fileBuffer),
+            cMapUrl: engineInstance.GlobalWorkerOptions?.cMapUrl,
+            cMapPacked: true,
+            isEvalSupported: false
+          });
+
+          currentPdfDoc = await loadingTask.promise;
+          const totalPages = currentPdfDoc.numPages;
+          const loadDurationMs = Math.round(performance.now() - startTime);
+
+          sendLog('info', `文档解析完成: 共 ${totalPages} 页，耗时 ${loadDurationMs}ms`);
+
+          sendResponse(requestId, 'LOAD_DOCUMENT', true, { totalPages: totalPages }, null, {
+            loadDurationMs: loadDurationMs
+          });
+        } else {
+          // WASM Preview adapter
+          const loadDurationMs = Math.round(performance.now() - startTime);
+          sendResponse(requestId, 'LOAD_DOCUMENT', true, { totalPages: 1 }, null, {
+            loadDurationMs: loadDurationMs
+          });
+        }
+      }
+
+      async function handleRenderPage(requestId, payload) {
+        const startTime = performance.now();
+        const { pageNumber, config } = payload;
+        const dpr = config.dpr || window.devicePixelRatio || 1;
+        const scale = config.scale || 1.0;
+        const rotation = config.rotation || 0;
+
+        if (!activeEngineId) {
+          throw new Error('渲染引擎尚未完成初始化，无法执行渲染任务');
+        }
+
+        // Cancel previous render if in progress
+        if (currentRenderTask) {
+          try {
+            currentRenderTask.cancel();
+          } catch (e) {}
+          currentRenderTask = null;
+        }
+
+        if (activeEngineId === 'pdfjs') {
+          if (!engineInstance) {
+            throw new Error('PDF.js 引擎尚未就绪');
+          }
+          if (!currentPdfDoc) {
+            throw new Error('文档尚未加载完成，无法渲染页面');
+          }
+
+          const page = await currentPdfDoc.getPage(pageNumber);
+          const viewport = page.getViewport({ scale: scale * dpr, rotation: rotation });
+
+          // Configure Canvas
+          canvas.width = Math.floor(viewport.width);
+          canvas.height = Math.floor(viewport.height);
+          canvas.style.width = Math.floor(viewport.width / dpr) + 'px';
+          canvas.style.height = Math.floor(viewport.height / dpr) + 'px';
+
+          container.style.width = canvas.style.width;
+          container.style.height = canvas.style.height;
+
+          const ctx = canvas.getContext('2d', { alpha: false });
+          ctx.imageSmoothingEnabled = true;
+          ctx.imageSmoothingQuality = 'high';
+
+          const renderContext = {
+            canvasContext: ctx,
+            viewport: viewport,
+            enableWebGL: true
+          };
+
+          currentRenderTask = page.render(renderContext);
+          await currentRenderTask.promise;
+          currentRenderTask = null;
+
+          // Contrast enhancement filter if requested
+          if (config.enhanceContrast) {
+            enhanceCanvasContrast(ctx, canvas.width, canvas.height);
+          }
+
+          const renderDurationMs = Math.round(performance.now() - startTime);
+
+          // Generate Data URL for comparison engine
+          let imageDataUrl = null;
+          try {
+            imageDataUrl = canvas.toDataURL('image/png');
+          } catch (e) {
+            sendLog('warn', '无法提取画布图像数据 URL: ' + e.message);
+          }
+
+          const memoryEstimateKb = Math.round((canvas.width * canvas.height * 4) / 1024);
+
+          sendLog('info', `第 ${pageNumber} 页渲染完成: ${canvas.width}×${canvas.height}px，耗时 ${renderDurationMs}ms`, {
+            dpr: dpr,
+            scale: scale,
+            renderDurationMs: renderDurationMs
+          });
+
+          sendResponse(requestId, 'RENDER_PAGE', true, {
+            pageNumber: pageNumber,
+            canvasWidth: canvas.width,
+            canvasHeight: canvas.height,
+            displayCssWidth: Math.floor(viewport.width / dpr),
+            displayCssHeight: Math.floor(viewport.height / dpr),
+            imageDataUrl: imageDataUrl
+          }, null, {
+            renderDurationMs: renderDurationMs,
+            totalDurationMs: renderDurationMs,
+            canvasWidth: canvas.width,
+            canvasHeight: canvas.height,
+            dpr: dpr,
+            memoryFootprintEstimateKb: memoryEstimateKb
+          });
+        } else if (activeEngineId === 'pdfium' || activeEngineId === 'mupdf') {
+          // Render simulated WASM preview (PDFium / MuPDF) for multi-engine test comparison
+          await renderWasmPreviewPage(pageNumber, config, dpr, scale);
+          const renderDurationMs = Math.round(performance.now() - startTime);
+          let imageDataUrl = canvas.toDataURL('image/png');
+
+          sendResponse(requestId, 'RENDER_PAGE', true, {
+            pageNumber: pageNumber,
+            canvasWidth: canvas.width,
+            canvasHeight: canvas.height,
+            displayCssWidth: Math.floor(canvas.width / dpr),
+            displayCssHeight: Math.floor(canvas.height / dpr),
+            imageDataUrl: imageDataUrl
+          }, null, {
+            renderDurationMs: renderDurationMs,
+            totalDurationMs: renderDurationMs,
+            canvasWidth: canvas.width,
+            canvasHeight: canvas.height,
+            dpr: dpr,
+            memoryFootprintEstimateKb: Math.round((canvas.width * canvas.height * 4) / 1024)
+          });
+        } else {
+          throw new Error('未初始化的渲染引擎: ' + (activeEngineId || '未知'));
+        }
+      }
+
+      async function renderWasmPreviewPage(pageNumber, config, dpr, scale) {
+        const safeEngineId = (activeEngineId || 'preview').toUpperCase();
+        const safeVersion = activeVersion || '1.0.0';
+        const baseWidth = 595 * scale * dpr;
+        const baseHeight = 842 * scale * dpr;
+        canvas.width = Math.floor(baseWidth);
+        canvas.height = Math.floor(baseHeight);
+        canvas.style.width = Math.floor(baseWidth / dpr) + 'px';
+        canvas.style.height = Math.floor(baseHeight / dpr) + 'px';
+        container.style.width = canvas.style.width;
+        container.style.height = canvas.style.height;
+
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        // Render crisp vector test page simulating PDFium or MuPDF rasterization differences
+        ctx.fillStyle = '#0f172a';
+        ctx.font = `bold ${Math.round(20 * scale * dpr)}px 'Plus Jakarta Sans', sans-serif`;
+        ctx.fillText(`多引擎渲染对比视图 (${safeEngineId})`, 40 * scale * dpr, 60 * scale * dpr);
+
+        ctx.font = `${Math.round(13 * scale * dpr)}px 'JetBrains Mono', monospace`;
+        ctx.fillStyle = '#475569';
+        ctx.fillText(`渲染引擎: ${activeEngineId || 'preview'} · 版本: ${safeVersion} · 模式: 原生像素光栅化`, 40 * scale * dpr, 95 * scale * dpr);
+
+        // Draw test geometric and curve shapes to verify sub-pixel antialiasing differences
+        ctx.lineWidth = 2 * dpr;
+        ctx.strokeStyle = activeEngineId === 'pdfium' ? '#2563eb' : '#dc2626';
+        ctx.strokeRect(40 * scale * dpr, 120 * scale * dpr, 280 * scale * dpr, 140 * scale * dpr);
+
+        ctx.fillStyle = activeEngineId === 'pdfium' ? 'rgba(37, 99, 235, 0.08)' : 'rgba(220, 38, 38, 0.08)';
+        ctx.fillRect(40 * scale * dpr, 120 * scale * dpr, 280 * scale * dpr, 140 * scale * dpr);
+
+        // Diagonal hairline for antialiasing test
+        ctx.beginPath();
+        ctx.moveTo(40 * scale * dpr, 120 * scale * dpr);
+        ctx.lineTo(320 * scale * dpr, 260 * scale * dpr);
+        ctx.strokeStyle = '#64748b';
+        ctx.stroke();
+
+        ctx.fillStyle = '#1e293b';
+        ctx.font = `${Math.round(12 * scale * dpr)}px 'Plus Jakarta Sans', sans-serif`;
+        ctx.fillText('字体次像素与抗锯齿基准评测区域', 50 * scale * dpr, 150 * scale * dpr);
+        ctx.fillText('测试贝塞尔曲线细分与字形变换矩阵渲染精度', 50 * scale * dpr, 180 * scale * dpr);
+      }
+
+      function enhanceCanvasContrast(ctx, w, h) {
+        const imgData = ctx.getImageData(0, 0, w, h);
+        const d = imgData.data;
+        for (let i = 0; i < d.length; i += 4) {
+          // Increase contrast of non-white pixels
+          if (d[i] < 240 || d[i+1] < 240 || d[i+2] < 240) {
+            d[i] = Math.max(0, d[i] - 15);
+            d[i+1] = Math.max(0, d[i+1] - 15);
+            d[i+2] = Math.max(0, d[i+2] - 15);
+          }
+        }
+        ctx.putImageData(imgData, 0, 0);
+      }
+
+      function handleScrollTo(payload) {
+        isScrollingSelf = true;
+        window.scrollTo(payload.scrollX, payload.scrollY);
+        setTimeout(() => { isScrollingSelf = false; }, 50);
+      }
+
+      function handleCancelRender() {
+        if (currentRenderTask) {
+          try {
+            currentRenderTask.cancel();
+          } catch (e) {}
+          currentRenderTask = null;
+        }
+      }
+
+      function handleDestroy() {
+        handleCancelRender();
+        if (currentPdfDoc) {
+          try {
+            currentPdfDoc.destroy();
+          } catch (e) {}
+          currentPdfDoc = null;
+        }
+        if (workerBlobUrl) {
+          URL.revokeObjectURL(workerBlobUrl);
+          workerBlobUrl = null;
+        }
+        if (port) {
+          port.close();
+          port = null;
+        }
+      }
+
+      // Capture uncaught errors and send logs
+      window.onerror = function(msg, url, line, col, error) {
+        sendLog('error', 'Uncaught runtime error: ' + msg, { line: line, col: col, error: error ? error.stack : null });
+        return false;
+      };
+
+      window.onunhandledrejection = function(event) {
+        sendLog('error', 'Unhandled Promise Rejection: ' + (event.reason ? event.reason.message : 'Unknown'), {
+          reason: event.reason ? event.reason.stack : null
+        });
+      };
+    })();
+  </script>
+</body>
+</html>

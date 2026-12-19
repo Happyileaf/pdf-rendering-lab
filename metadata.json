@@ -1,0 +1,6 @@
+{
+  "name": "PDF Rendering Lab",
+  "description": "A developer testing platform for comparing and analyzing PDF rendering across different engines and versions with isolated iframe runtimes, visual diffing, and performance metrics.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

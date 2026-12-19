@@ -1,0 +1,141 @@
+%PDF-1.4
+%âãÏÓ
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [3 0 R] /Count 1 >>
+endobj
+3 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 4 0 R /F2 5 0 R >> >> /Contents 6 0 R >>
+endobj
+4 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>
+endobj
+5 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Courier >>
+endobj
+6 0 obj
+<< /Length 2043 >>
+stream
+q
+1 1 1 rg 0 0 595 842 re f
+Q
+
+% Decorative top border
+q
+0.1 0.15 0.25 rg 0 820 595 22 re f
+0.25 0.5 0.95 rg 0 816 595 4 re f
+Q
+
+BT
+/F1 22 Tf
+0.1 0.15 0.2 rg
+45 765 Td
+(Typography & Font Matrix Stress Test) Tj
+ET
+
+BT
+/F2 11 Tf
+0.4 0.45 0.5 rg
+45 745 Td
+(Standardizing Type Metrics across Independent Rendering Runtimes) Tj
+ET
+
+% Paragraph 1
+BT
+/F1 11 Tf
+0.15 0.2 0.25 rg
+45 690 Td
+(Cross-engine font consistency represents one of the most critical challenges in PDF) Tj
+0 -16 Td
+(rendering. Subtle differences in TrueType rasterization, hinting rules, font) Tj
+0 -16 Td
+(metrics tables, and glyph advance widths can cause line wrapping deviations) Tj
+0 -16 Td
+(and optical misalignment across different PDF.js revisions and WASM runtimes.) Tj
+ET
+
+% Boxed comparison table
+q
+0.85 0.88 0.92 rg 45 440 505 180 re f
+0.7 0.75 0.8 RG 1 w 45 440 505 180 re S
+
+% Table header
+0.2 0.25 0.35 rg 45 590 505 30 re f
+1 1 1 rg
+BT
+/F1 10 Tf
+60 600 Td (ENGINE SPECIFICATION) Tj
+160 0 Td (PARSER PIPELINE) Tj
+140 0 Td (FONT SANITIZATION) Tj
+ET
+
+% Row 1
+0.1 0.1 0.1 rg
+BT
+/F2 10 Tf
+60 565 Td (Mozilla PDF.js v4.x) Tj
+160 0 Td (ESM / Streamed) Tj
+140 0 Td (Strict OpenType (WOFF2)) Tj
+ET
+
+% Row 2
+BT
+/F2 10 Tf
+60 535 Td (Mozilla PDF.js v3.x) Tj
+160 0 Td (UMD / Worker) Tj
+140 0 Td (Permissive TTF Tables) Tj
+ET
+
+% Row 3
+BT
+/F2 10 Tf
+60 505 Td (Google PDFium (C++)) Tj
+160 0 Td (FreeType WASM) Tj
+140 0 Td (Native HarfBuzz Shaper) Tj
+ET
+
+% Row 4
+BT
+/F2 10 Tf
+60 475 Td (Artifex MuPDF) Tj
+160 0 Td (Fitz Engine) Tj
+140 0 Td (Direct Font Rasterizer) Tj
+ET
+Q
+
+% High-density paragraph testing kerning
+BT
+/F1 9 Tf
+0.2 0.25 0.3 rg
+45 380 Td
+(Kerning Pair Verification Matrix: [AW] [AV] [WA] [Te] [To] [Ty] [YA] [VA] [LT] [P.] [A,] [r-] [f?] ) Tj
+0 -15 Td
+(Ascender / Descender Alignment Limits: b d f h k l t g j p q y Q | ( ) [ ] { } / \) Tj
+ET
+
+% Color swatch bars for gamma & color space test
+q
+0.9 0.1 0.1 rg 45 310 80 20 re f
+0.1 0.8 0.2 rg 135 310 80 20 re f
+0.1 0.4 0.9 rg 225 310 80 20 re f
+0.9 0.8 0.1 rg 315 310 80 20 re f
+0.6 0.1 0.8 rg 405 310 80 20 re f
+Q
+endstream
+endobj
+xref
+0 7
+0000000000 65535 f 
+0000000019 00000 n 
+0000000068 00000 n 
+0000000125 00000 n 
+0000000261 00000 n 
+0000000336 00000 n 
+0000000404 00000 n 
+trailer
+<< /Size 7 /Root 1 0 R >>
+startxref
+2499
+%%EOF

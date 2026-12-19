@@ -1,0 +1,169 @@
+%PDF-1.4
+%âãÏÓ
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [3 0 R] /Count 1 >>
+endobj
+3 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 4 0 R /F2 5 0 R >> >> /Contents 6 0 R >>
+endobj
+4 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>
+endobj
+5 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Courier >>
+endobj
+6 0 obj
+<< /Length 2105 >>
+stream
+q
+0.96 0.97 0.98 rg 0 0 595 842 re f
+Q
+
+% Header banner
+q
+0.06 0.09 0.16 rg 40 760 515 50 re f
+1 1 1 rg
+BT
+/F1 18 Tf
+56 780 Td
+(PDF RENDERING COMPATIBILITY BENCHMARK) Tj
+ET
+Q
+
+% Section 1: Geometric Antialiasing Matrix
+q
+0.2 0.25 0.35 RG
+1 w
+40 500 240 230 re S
+
+0.1 0.1 0.1 rg
+BT
+/F1 12 Tf
+55 705 Td
+(1. Vector Subpixel Tessellation) Tj
+ET
+
+% Radiating rays from center
+q
+120 600 m
+1 w
+0.2 0.4 0.8 RG
+120 600 m 185 600 l S
+120 600 m 180 625 l S
+120 600 m 166 646 l S
+120 600 m 145 660 l S
+120 600 m 120 665 l S
+120 600 m 95 660 l S
+120 600 m 74 646 l S
+120 600 m 60 625 l S
+120 600 m 55 600 l S
+120 600 m 60 575 l S
+120 600 m 74 554 l S
+120 600 m 95 540 l S
+120 600 m 120 535 l S
+120 600 m 145 540 l S
+120 600 m 166 554 l S
+120 600 m 180 575 l S
+Q
+
+% Curved Bezier test
+q
+0.8 0.2 0.3 RG
+2 w
+190 540 m
+210 660 250 560 260 670 c S
+Q
+Q
+
+% Section 2: Color Space & Opacity Blending
+q
+0.2 0.25 0.35 RG
+1 w
+315 500 240 230 re S
+
+0.1 0.1 0.1 rg
+BT
+/F1 12 Tf
+330 705 Td
+(2. Color & Shape Fill Matrix) Tj
+ET
+
+% Overlapping primary shapes
+0.85 0.2 0.2 rg 340 570 80 80 re f
+0.2 0.5 0.85 rg 380 540 80 80 re f
+0.9 0.7 0.1 rg 420 580 80 80 re f
+
+% Nested concentric circles simulated by polygons
+0.1 0.6 0.4 RG
+1.5 w
+390 580 60 60 re S
+395 585 50 50 re S
+400 590 40 40 re S
+Q
+
+% Section 3: Font Metrics & Kerning Baseline
+q
+0.2 0.25 0.35 RG
+1 w
+40 240 515 230 re S
+
+0.1 0.1 0.1 rg
+BT
+/F1 13 Tf
+55 445 Td
+(3. Font Metrics, Kerning & Optical Alignment) Tj
+ET
+
+BT
+/F2 11 Tf
+55 410 Td
+(Courier Fixed Pitch:  0123456789 ABCDEFGHIJKLMNOPQRSTUVWXYZ) Tj
+0 -22 Td
+(Tabular Alignment:    $12,450.00  +14.2%  Latency: 18.4ms [OK]) Tj
+0 -22 Td
+(Glyph Delta Boundary: AV WA To Ta Ty Vo Yo We We. .. --- ===) Tj
+ET
+
+BT
+/F1 10 Tf
+55 330 Td
+(The quick brown fox jumps over the lazy dog. 1234567890!@#$%^&*) Tj
+0 -18 Td
+(Small Caps and Subpixel Kerning Comparison Line [Target Scale 100%]) Tj
+ET
+
+% Fine hairline grid for scale calibration
+0.7 0.7 0.7 RG
+0.5 w
+55 260 485 0.5 re f
+55 280 485 0.5 re f
+Q
+
+% Footer
+q
+0.4 0.45 0.5 rg
+BT
+/F2 9 Tf
+40 200 Td
+(Engine Verification Hash: C7A4-9F81-22B0-LAB | Standard Geometry Frame) Tj
+ET
+Q
+endstream
+endobj
+xref
+0 7
+0000000000 65535 f 
+0000000019 00000 n 
+0000000068 00000 n 
+0000000125 00000 n 
+0000000261 00000 n 
+0000000336 00000 n 
+0000000404 00000 n 
+trailer
+<< /Size 7 /Root 1 0 R >>
+startxref
+2561
+%%EOF
