@@ -28,9 +28,22 @@ export const TestVaultView: React.FC<TestVaultViewProps> = ({
   onNavigateToComparison,
 }) => {
   const [selectedRecordId, setSelectedRecordId] = useState<string | null>(null);
+  const [isConfirmingClear, setIsConfirmingClear] = useState<boolean>(false);
+  const [isClearing, setIsClearing] = useState<boolean>(false);
 
   const activeRecord =
     records.find((r) => r.id === selectedRecordId) || records[0] || null;
+
+  const handleConfirmClearAll = async () => {
+    setIsClearing(true);
+    try {
+      await onClearAll();
+      setSelectedRecordId(null);
+      setIsConfirmingClear(false);
+    } finally {
+      setIsClearing(false);
+    }
+  };
 
   const handleDownloadMarkdown = (record: TestRecord) => {
     const md = storageService.exportReportMarkdown(record);
@@ -77,16 +90,37 @@ export const TestVaultView: React.FC<TestVaultViewProps> = ({
         </div>
 
         {records.length > 0 && (
-          <button
-            onClick={() => {
-              if (confirm('确定要清空本地所有已保存的测试记录吗？此操作不可撤销。')) {
-                onClearAll();
-              }
-            }}
-            className="px-3 py-1.5 text-xs font-medium text-rose-600 dark:text-rose-400 bg-rose-50/70 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-900/50 hover:bg-rose-100 dark:hover:bg-rose-950/60 rounded-lg transition-colors cursor-pointer"
-          >
-            清空档案库 ({records.length})
-          </button>
+          isConfirmingClear ? (
+            <div className="flex items-center gap-2 shrink-0">
+              <span className="text-xs text-rose-600 dark:text-rose-400 whitespace-nowrap">
+                确定清空全部 {records.length} 条记录？
+              </span>
+              <button
+                type="button"
+                disabled={isClearing}
+                onClick={handleConfirmClearAll}
+                className="px-3 py-1.5 text-xs font-semibold text-white bg-rose-600 hover:bg-rose-700 disabled:opacity-50 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                {isClearing ? '清空中...' : '确认清空'}
+              </button>
+              <button
+                type="button"
+                disabled={isClearing}
+                onClick={() => setIsConfirmingClear(false)}
+                className="px-3 py-1.5 text-xs font-medium text-neutral-700 dark:text-neutral-300 bg-neutral-100 dark:bg-neutral-800 hover:bg-neutral-200 dark:hover:bg-neutral-700 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                取消
+              </button>
+            </div>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setIsConfirmingClear(true)}
+              className="px-3 py-1.5 text-xs font-medium text-rose-600 dark:text-rose-400 bg-rose-50/70 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-900/50 hover:bg-rose-100 dark:hover:bg-rose-950/60 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              清空档案库 ({records.length})
+            </button>
+          )
         )}
       </div>
 
